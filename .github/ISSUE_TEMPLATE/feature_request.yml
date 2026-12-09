@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please describe **the problem before the proposed implementation**. Check [existing requests](https://github.com/tsyyan/buddie/issues) first. Keep examples synthetic and do not share confidential material.
+        Please describe **the problem before the proposed implementation**. Check [existing requests](https://github.com/tsyyan/buddie/issues) first. Keep examples synthetic and do not share confidential material. Report vulnerabilities via [SECURITY.md](https://github.com/tsyyan/buddie/blob/main/SECURITY.md), not a public issue.
   - type: dropdown
     id: area
     attributes:
@@ -59,3 +59,10 @@ body:
         - Frequent inconvenience
         - Occasional improvement
         - Exploratory idea
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I checked that this public issue contains no secrets or private user data.
+          required: true

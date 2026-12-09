@@ -33,7 +33,8 @@ body:
         - Claude Code outgoing-message hook
         - Codex Stop hook
         - Local MCP tool
-        - Remote MCP server
+        - Remote MCP server (including ChatGPT)
+        - Discovery skill (standalone or Core-connected)
         - CLI / CI
         - Other / not sure
     validations:
