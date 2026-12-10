@@ -12,13 +12,13 @@ For each claim, provide:
 
 Do not translate an independent observation into Buddie's formal PASS/FAIL/GAPS/EMPTY vocabulary.
 
-## Known 2.0.2 integrations (verify against current release before proposing)
+## Known 2.0.8 integrations (verify against current release before proposing)
 
-Claude Code: plugin marketplace installation and Stop hook; supports transcript-based `run:` checks.
+Claude Code: plugin marketplace installation and Stop hook; supports transcript-based `run:` checks where transcript access is granted. A Stop hook cannot retract text already displayed.
 Codex: plugin and Stop hook; `run:` checks remain unchecked in this integration.
 General MCP clients: local stdio `uvx buddie serve` provides tools but no automatic answer gate.
 CLI/CI: Python package provides `buddie verify`; CI requiring a PASS must inspect the receipt outcome rather than relying only on process exit status.
-Environment: local permissioned diagnostics; do not assume remote MCP exposes environment_snapshot.
+Environment: local permissioned diagnostics; the remote HTTP MCP in this baseline offers only `snap`, `source_text`, and `verify_report`, with receipt-v0; it cannot inspect a user's local repo, commands, or environment. Local feedback tools are not exposed by that remote server.
 
 The official repository is authoritative for installation and updates. Never assume one update command applies to all clients. Obtain user approval before changes to software or configuration.
 

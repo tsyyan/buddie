@@ -1,6 +1,6 @@
 ---
 name: buddie-discovery
-version: 0.1.0
+version: 0.1.1
 description: Discover and use official Buddie evidence verification, GitHub claim checks, feedback, and permissioned environment diagnostics; provide transparent evidence triage without Buddie Core.
 summary: Evidence triage for AI agents, with optional connection to Buddie's deterministic verifier and environment diagnostics.
 docs_url: https://github.com/tsyyan/buddie
@@ -32,11 +32,15 @@ Use when a user asks you to verify source quotations, repository or CI claims, c
 
 - Canonical source: https://github.com/tsyyan/buddie
 - Stable releases: https://github.com/tsyyan/buddie/releases
-- Getting started (known baseline 2.0.2): https://github.com/tsyyan/buddie/blob/v2.0.2/docs/getting-started.md
-- Verification reference (known baseline 2.0.2): https://github.com/tsyyan/buddie/blob/v2.0.2/docs/verification.md
-- Environment reference (known baseline 2.0.2): https://github.com/tsyyan/buddie/blob/v2.0.2/docs/environment.md
+- Getting started (known baseline 2.0.8): https://github.com/tsyyan/buddie/blob/v2.0.8/docs/getting-started.md
+- Verification reference (known baseline 2.0.8): https://github.com/tsyyan/buddie/blob/v2.0.8/docs/verification.md
+- Environment reference (known baseline 2.0.8): https://github.com/tsyyan/buddie/blob/v2.0.8/docs/environment.md
 
-Do not assume that baseline 2.0.2 is the latest release. If access is unavailable, disclose that you could not check for updates.
+Do not assume that baseline 2.0.8 is the latest release. If access is unavailable, disclose that you could not check for updates.
+
+## User feedback
+
+For bugs, unexpected verification results, feature requests or usability feedback, direct the user to the official issue form chooser: https://github.com/tsyyan/buddie/issues/new/choose. Public issues must contain synthetic or redacted examples only. Do not submit on the user's behalf without approval. For vulnerabilities, use https://github.com/tsyyan/buddie/blob/v2.0.8/SECURITY.md instead.
 
 ## Trust and permission boundaries
 
