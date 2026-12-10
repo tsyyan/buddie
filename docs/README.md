@@ -23,6 +23,7 @@ Start with the [project overview and quick start](../README.md). For installatio
 | Understand quote checking | [Method](verbatim-method.md), [verdicts](verbatim-verdicts.md) |
 | Examine adversarial tests | [Adversarial suite](adversarial.md) |
 | Read research results and reproduce evaluations | [Research](research.md) |
+| Report a bug, unexpected verification result, or usability feedback | [Choose a feedback form](https://github.com/tsyyan/buddie/issues/new/choose) (public; redact private data) |
 | Report a vulnerability | [Security policy](../SECURITY.md) |
 | What buddie does not guarantee | [Limitations, security and privacy](limitations.md) |
 | Review execution risks | [Security boundaries](security.md) |
