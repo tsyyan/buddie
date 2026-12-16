@@ -49,6 +49,7 @@ authenticity.
 from __future__ import annotations
 
 import json
+import re
 
 from buddie import core
 from buddie import modules as mods
@@ -61,6 +62,16 @@ COVERAGE = ("FULL", "PARTIAL", "UNKNOWN", "NONE")
 REASONS = ("profile", "gate_level", "call_option", "unavailable")
 DELIBERATE = {"profile", "gate_level", "call_option"}
 CHECKS = tuple(c.value for c in core.Check)
+
+
+def _checks_for_receipt(receipt: dict) -> tuple[str, ...]:
+    """The check universe of released v1 producers before the environment module.
+    Producer is self-reported: this is compatibility, not authenticity."""
+    producer = receipt.get("predicate", {}).get("producer")
+    producer = producer.get("buddie") if isinstance(producer, dict) else None
+    if isinstance(producer, str) and re.fullmatch(r"2\.0\.[0-8]", producer):
+        return tuple(check for check in CHECKS if check != "env_anchor")
+    return CHECKS
 
 
 class UnknownReceiptVersion(ValueError):
@@ -162,7 +173,7 @@ def line(receipt: dict) -> str:
     pred = receipt["predicate"]
     scope = pred["scope"]
     out = f"buddie {pred['verification']['outcome']} (receipt-v1, coverage {scope['coverage']}"
-    out += f": {len(scope['executed'])} of {len(CHECKS)} checks ran"
+    out += f": {len(scope['executed'])} of {len(_checks_for_receipt(receipt))} checks ran"
     left = [f"{e['check']} ({e['reason']}{', ' + str(e['detected']) + ' in the text' if e['detected'] else ''})"
             for e in scope["excluded"]]
     return out + (f"; not run: {', '.join(left)})" if left else ")")
@@ -278,10 +289,15 @@ def problems(receipt: dict) -> list[str]:
     if receipt.get("predicateType") != V1:
         out.append(f"predicateType is {receipt.get('predicateType')!r}, not {V1}")
 
+    producer = pred.get("producer")
+    if not isinstance(producer, dict) or not isinstance(producer.get("buddie"), str) or not producer["buddie"]:
+        out.append("predicate.producer.buddie: expected a nonempty version string")
+    checks = _checks_for_receipt(receipt)
+
     def ordered(name, ids):
-        if any(i not in CHECKS for i in ids):
-            out.append(f"scope.{name}: unknown check {[i for i in ids if i not in CHECKS]}")
-        elif list(ids) != [c for c in CHECKS if c in ids]:
+        if any(i not in checks for i in ids):
+            out.append(f"scope.{name}: unknown check {[i for i in ids if i not in checks]}")
+        elif list(ids) != [c for c in checks if c in ids]:
             out.append(f"scope.{name}: not each check once in core.Check order")
     effective, executed = scope.get("effective", []), scope.get("executed", [])
     excluded = scope.get("excluded", [])
@@ -294,12 +310,12 @@ def problems(receipt: dict) -> list[str]:
         out.append("scope.requested: a profile and its checks, or neither (nothing requested: every check)")
     if asked is not None:
         ordered("requested.checks", asked)
-    asked = set(CHECKS) if asked is None else set(asked)  # nothing requested is every registered check
+    asked = set(checks) if asked is None else set(asked)  # nothing requested is every registered check
     if set(executed) - set(effective):
         out.append(f"scope.executed has checks not in scope.effective: {sorted(set(executed) - set(effective))}")
     if both := sorted(set(executed) & {e.get("check") for e in excluded}):
         out.append(f"scope: {both} both executed and excluded")
-    if {e.get("check") for e in excluded} != set(CHECKS) - set(executed):
+    if {e.get("check") for e in excluded} != set(checks) - set(executed):
         out.append("scope.excluded is not exactly the checks that did not run")
     # a check outside effective was left out by the requested profile (profile) or, though requested, by the levels
     # it came to (gate_level); a check inside effective that did not run was turned off by the call (call_option) or
@@ -314,7 +330,7 @@ def problems(receipt: dict) -> list[str]:
             out.append(f"scope.excluded {check}: profile, but it is in the requested checks (gate_level)")
         if not inside and reason == "gate_level" and check not in asked:
             out.append(f"scope.excluded {check}: gate_level, but it is not in the requested checks (profile)")
-        if e.get("module") != (mods.module_of(core.Check(e["check"])).id if e.get("check") in CHECKS else None):
+        if e.get("module") != (mods.module_of(core.Check(e["check"])).id if e.get("check") in checks else None):
             out.append(f"scope.excluded {e.get('check')}: module {e.get('module')!r} is not its module")
     reasons = {e.get("check"): e.get("reason") for e in excluded}
     if scope.get("coverage") != coverage_state(executed, reasons):

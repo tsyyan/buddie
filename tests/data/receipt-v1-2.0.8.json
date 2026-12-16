@@ -1,0 +1,98 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "report",
+      "digest": {
+        "sha256": "1ccd3237cb9564ca9abd748c3fa1176c4d6fdc9aa9872061fc836edf21be45cd"
+      }
+    }
+  ],
+  "predicateType": "https://github.com/tsyyan/buddie#receipt-v1",
+  "predicate": {
+    "producer": {
+      "buddie": "2.0.8",
+      "verbatim": null
+    },
+    "checked_at": "2026-11-02T00:00:00Z",
+    "verification": {
+      "outcome": "EMPTY",
+      "numbers": "off",
+      "counts": {
+        "supported": 0,
+        "contradicted": 0,
+        "no_claim": 0,
+        "undetermined": 0,
+        "unrecognized": 0
+      },
+      "findings": []
+    },
+    "scope": {
+      "requested": {
+        "profile": "developer",
+        "checks": [
+          "file_anchor",
+          "commit_anchor",
+          "fact_anchor",
+          "pr_anchor",
+          "ci_anchor",
+          "run_anchor",
+          "choice_anchor",
+          "work_claim",
+          "other_anchor"
+        ]
+      },
+      "effective": [
+        "file_anchor",
+        "commit_anchor",
+        "fact_anchor",
+        "pr_anchor",
+        "ci_anchor",
+        "run_anchor",
+        "choice_anchor",
+        "work_claim",
+        "other_anchor"
+      ],
+      "executed": [
+        "file_anchor",
+        "commit_anchor",
+        "fact_anchor",
+        "pr_anchor",
+        "ci_anchor",
+        "run_anchor",
+        "choice_anchor",
+        "other_anchor"
+      ],
+      "excluded": [
+        {
+          "check": "quote",
+          "module": "sources",
+          "reason": "profile",
+          "detected": 0
+        },
+        {
+          "check": "number",
+          "module": "sources",
+          "reason": "profile",
+          "detected": null
+        },
+        {
+          "check": "work_claim",
+          "module": "execution",
+          "reason": "unavailable",
+          "detected": null
+        }
+      ],
+      "coverage": "PARTIAL",
+      "signals": {}
+    },
+    "evidence": {
+      "provenance": {
+        "caller_supplied": 0,
+        "agent_writable": 0,
+        "collector_observed": 0,
+        "unknown": 0
+      }
+    }
+  }
+}

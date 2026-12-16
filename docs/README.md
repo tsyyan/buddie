@@ -8,6 +8,7 @@ Start with the [project overview and quick start](../README.md). For installatio
 | Install and configure Claude Code | [Claude Code](claude-code.md) |
 | Install in Claude Desktop | [Desktop bundle](install-claude-desktop.md) |
 | Install in Codex | [Codex](install-codex.md) |
+| Install in Gemini CLI or Copilot CLI | [Gemini CLI](install-gemini.md), [Copilot CLI](install-copilot.md) |
 | Inspect integrations and troubleshoot | [Integration audit](integrations.md) |
 | Host an HTTP MCP server | [Deployment](deploy.md) |
 | Run the examples; what is checked, the outcomes | [Verification](verification.md) |
@@ -23,6 +24,7 @@ Start with the [project overview and quick start](../README.md). For installatio
 | Understand quote checking | [Method](verbatim-method.md), [verdicts](verbatim-verdicts.md) |
 | Examine adversarial tests | [Adversarial suite](adversarial.md) |
 | Read research results and reproduce evaluations | [Research](research.md) |
+| Report a bug, unexpected verification result, or usability feedback | [Choose a feedback form](https://github.com/tsyyan/buddie/issues/new/choose) (public; redact private data) |
 | Report a vulnerability | [Security policy](../SECURITY.md) |
 | What buddie does not guarantee | [Limitations, security and privacy](limitations.md) |
 | Review execution risks | [Security boundaries](security.md) |

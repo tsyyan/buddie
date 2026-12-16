@@ -1,5 +1,5 @@
-# After a release, point the Cline and Kilo catalog entries at it (scripts/catalog_bump.py): while the first PR from
-# the fork is open, its branch gets one more commit; once it is merged, a new branch from upstream and a new PR.
+# After a release, update the Cline/Kilo fork PR, or open a new PR from upstream after merge.
+# Kilo's generated marketplace.yaml must be regenerated from MCP.yaml in the same commit.
 # Needs the repository secret CATALOG_TOKEN: a fine-grained token of the forks' owner with contents: write on
 # tsyyan/marketplace and tsyyan/kilo-marketplace (classic: public_repo, to open PRs upstream). Without it this
 # workflow says so and stops; nothing else in the release depends on it.
@@ -30,10 +30,12 @@ jobs:
       INPUT: ${{ inputs.version || github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - name: the version, on PyPI; the catalog's fork, branch, upstream and file
         id: what
         run: |
-          [ -n "$TOKEN" ] || { echo "::notice::no CATALOG_TOKEN secret: catalogs not updated"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ -n "$TOKEN" ] || { echo "::warning::no CATALOG_TOKEN secret: delivery skipped"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; }
           v="${INPUT#v}"
           [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a version: $INPUT"; exit 1; }
           curl -fsS "https://pypi.org/pypi/buddie/$v/json" > /dev/null || { echo "::error::buddie $v is not on PyPI"; exit 1; }
@@ -54,18 +56,60 @@ jobs:
           git clone -q "https://x-access-token:$TOKEN@github.com/$FORK" fork
           cd fork
           git config user.name "buddie release" && git config user.email "$owner@users.noreply.github.com"
+          new_pr=no
           if [ "$open" != 0 ]; then
             git checkout -q "$BRANCH"; target="$BRANCH"
           else
-            git remote add upstream "https://github.com/$UPSTREAM" && git fetch -q upstream
-            target="buddie-$V"; git checkout -q -b "$target" upstream/HEAD
+            target="buddie-$V"
+            # A retry may encounter a branch from an earlier partial delivery. Never overwrite it.
+            if git ls-remote --exit-code --heads origin "$target" > /dev/null; then
+              if [ "$(gh api "repos/$UPSTREAM/pulls?state=open&head=$owner:$target" --jq 'length')" = 0 ]; then
+                echo "::error::$FORK:$target exists without an open upstream PR; manual reconciliation required"
+                exit 1
+              fi
+              git checkout -q "$target"
+            else
+              git remote add upstream "https://github.com/$UPSTREAM"
+              git fetch -q upstream HEAD
+              git checkout -q -b "$target" FETCH_HEAD
+              new_pr=yes
+            fi
           fi
+          # Never write through a link in external repository content.
+          [ -f "$FILE" ] && [ "$(realpath -e "$FILE")" = "$(pwd -P)/$FILE" ] || exit 1
           python3 ../scripts/catalog_bump.py "$FILE" "$V"
-          if git diff --quiet; then echo "::notice::$UPSTREAM already names buddie $V"; exit 0; fi
-          git commit -qam "chore: update buddie listing to $V"
-          git push -q origin "$target"
-          if [ "$open" = 0 ]; then
-            gh pr create --repo "$UPSTREAM" --head "$owner:$target" --title "Update buddie to $V" \
-              --body "Updates the buddie entry to $V (https://github.com/tsyyan/buddie/releases/tag/v$V). Only the version pin and its links change."
+          if [ "${{ matrix.catalog }}" = kilo ]; then
+            # The external npm scripts and generator get only an archive of tracked files,
+            # not the runner's credentials, git metadata, socket, or workspace.
+            stage=$(mktemp -d)
+            trap 'rm -rf -- "$stage"' EXIT
+            git archive HEAD | tar -xf - -C "$stage"
+            [ "$(realpath -e "$stage/$FILE")" = "$stage/$FILE" ]
+            cp "$FILE" "$stage/$FILE"
+            docker run --rm --user "$(id -u):$(id -g)" --cap-drop=ALL \
+              --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev \
+              --mount "type=bind,src=$stage,dst=/work" --workdir /work --env HOME=/tmp \
+              node:22-bookworm-slim sh -ec 'npm ci --prefix bin --no-audit --no-fund; cd bin; npx --no-install tsx generate-mcps-marketplace.ts'
+            # Import only the expected regular output, and only if the input was retained.
+            [ "$(realpath -e "$stage/$FILE")" = "$stage/$FILE" ]
+            cmp "$FILE" "$stage/$FILE"
+            generated=mcps/marketplace.yaml
+            [ -f "$stage/$generated" ] && [ "$(realpath -e "$stage/$generated")" = "$stage/$generated" ] || exit 1
+            [ "$(realpath -e "$generated")" = "$(pwd -P)/$generated" ]
+            cp "$stage/$generated" "$generated"
+            python3 ../scripts/catalog_bump.py mcps/marketplace.yaml "$V" --check --kilo-generated
           fi
-          echo "::notice::$UPSTREAM: buddie $V on $owner:$target"
+          git diff --check
+          if git diff --quiet; then
+            echo "::notice::$UPSTREAM already names buddie $V; no changes pushed"
+            exit 0
+          fi
+          git add "$FILE"
+          if [ "${{ matrix.catalog }}" = kilo ]; then git add mcps/marketplace.yaml; fi
+          git commit -m "chore: update buddie listing to $V"
+          git push -q origin "$target"
+          if [ "$new_pr" = yes ]; then
+            gh pr create --repo "$UPSTREAM" --head "$owner:$target" --title "Update buddie to $V" \
+              --body "Updates the buddie entry to $V (https://github.com/tsyyan/buddie/releases/tag/v$V). Kilo's generated marketplace is included when applicable."
+          fi
+          echo "::notice::$UPSTREAM: buddie $V delivered on $owner:$target"

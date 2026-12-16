@@ -1,7 +1,19 @@
 # Changelog
 
-## Unreleased
+## buddie 2.1.0 (not released)
 
+Public release content is generated from `releases/2.1.0.json` and bound to the candidate.
+
+- Feedback: structured issue forms for incorrect verification, onboarding and usability reports.
+- Catalog updates regenerate Kilo metadata and refuse ambiguous branch reuse.
+- Experiments: fix short HTTP 429 retries without replacing the request payload.
+- receipt-v1: preserve validation of archived 2.0.x receipts with their original check universe.
+
+- Docs: install guides for Gemini CLI and GitHub Copilot CLI; Codex now installs from `plugin-stable`
+  (`codex plugin marketplace add tsyyan/buddie@plugin-stable`) instead of following `main`.
+- **Windows without `python3`:** the Claude Code plugin's MCP server starts with a new setting, *Python command*
+  (`python3` by default). Python from python.org on Windows has no `python3`, so the tools did not start there; set
+  it to `python` in `/config`. On Windows the hook says so at session start when the command does not work.
 - Fix: a check started in a directory that holds one the user may not enter (`/tmp` with `systemd-private-*`)
   failed as a whole with PermissionError while looking for repositories; such a directory is now skipped.
 - **One plugin for four clients.** The release's plugin, and so `plugin-stable`, now holds the manifests of Claude

@@ -6,36 +6,39 @@ Verify the claim. Know the context. AI agent reliability toolkit.
 
 buddie checks agent reports against primary evidence with deterministic Core verification, actionable feedback, and permission-controlled local environment diagnostics.
 
-Install: `pip install buddie==2.0.8`.
+Install: `pip install buddie==2.1.0`.
 
-[Repository](https://github.com/tsyyan/buddie) | [Privacy](https://github.com/tsyyan/buddie/blob/v2.0.8/PRIVACY.md) | [Release notes](https://github.com/tsyyan/buddie/releases/download/v2.0.8/release-notes.md)
+[Repository](https://github.com/tsyyan/buddie) | [Privacy](https://github.com/tsyyan/buddie/blob/v2.1.0/PRIVACY.md) | [Release notes](https://github.com/tsyyan/buddie/releases/download/v2.1.0/release-notes.md)
 
-# buddie 2.0.8
+# buddie 2.1.0
 
-2026-11-02
+2026-12-18
 
-Environment diagnostics you can turn on in one step, Docker and Podman client versions in the baseline, and a skill that asks for the machine's facts before suggesting commands.
+A single release package for four CLI clients, permission-scoped environment evidence, background CI waiting and smaller tool responses.
 
 ## Changes
 
-- /buddie:init offers the environment diagnostics as a separate question and, only if the person agrees, writes a grants file with the baseline categories; a second, separate question covers the Docker daemon.
-- New buddie snapshot --grant-baseline writes that grants file where buddie reads it, baseline only, never over an existing file.
-- New baseline category software.containers: docker --version and podman --version only, no daemon is contacted; asking the daemon stays development.containers, sensitive.
-- New environment skill: before suggesting commands for the person's own machine, ask environment_snapshot for the categories those commands depend on, and do not guess what was denied.
-- docs/environment.md opens its diagnostics section with a short account of who decides, when the agent asks and what comes back; docs/research.md reports BDX-003, whether buddie changes what reaches the reader.
+- One compact package for Claude Code, Codex, Gemini CLI and GitHub Copilot CLI; each has its own manifest. Claude Code and Codex have hooks; Gemini CLI and Copilot CLI use MCP and guidance without a gate.
+- New env: anchors check the machine observations named in reports under the existing grants and protected policy. The remote server does not observe the caller's machine.
+- buddie wait waits for a PR head or commit's CI in the background and returns a ci: anchor, with exit 0 for success, 1 for failure and 3 for undecided.
+- verify_report returns concise text by default and the full structured receipt; detail=full restores the detailed text. source_text bounds overlapping grep passages, reports truncation and supports paging.
+- Windows Claude Code MCP launch can be configured with the Python command setting. Unreadable repository-search directories are skipped.
+- Release packaging prepares a GHCR container image from the same verified wheel and catalog update automation for Cline and Kilo; Kilo generated metadata is regenerated before delivery.
+- Structured GitHub feedback forms distinguish verification errors, usability and documentation feedback. Experiment tooling records spend and fixes retry of short HTTP 429 responses.
+- receipt-v1 and feedback-v1 add the environment check. The new receipt reader preserves validation of archived 2.0.x receipts against their original check set.
 
 ## Upgrade
 
-Install buddie==2.0.8 or update the plugin. The Claude Code marketplace follows plugin-stable and receives this release after publication; no reinstall is needed. Existing grants files keep working; development.containers in them still covers the clients too.
+After publication, install buddie==2.1.0 or update the plugin. The default v0 receipt remains supported; strict receipt-v1 and feedback-v1 consumers must update their schemas and validators. Read the migration and integration guides. Codex users may switch their marketplace to plugin-stable after promotion.
 
 ## Permissions
 
-No new runtime permissions or dependencies. Diagnostics observe only categories the person granted in their own grants file; the new baseline category runs two programs' --version. Checks run locally without a model. Optional evidence checks request cited URLs and the GitHub API (api.github.com, or an administrator-approved Enterprise API); GitHub credentials stay optional. No report or transcript is sent to a Buddie collection service.
+No new runtime dependencies. Environment claims use the existing permission-scoped diagnostics. External evidence checks may fetch cited URLs and GitHub API data; no report collection service.
 
 ## Security
 
-Python hooks still run with -I and require Python 3.11 or newer. The candidate binds archives and public metadata to the source revision and SHA-256 digests. Report vulnerabilities through SECURITY.md.
+The release workflow still requires a verified candidate, immutable file hashes and separate publication authorization. Existing hook and protected-policy limitations remain. Report vulnerabilities through SECURITY.md.
 
 ## Limitations
 
-Checks support evidence review and do not establish that every claim is true. Local source snapshots, pending report lines and feedback state can contain personal data and have no automatic expiry; the person can delete them. See PRIVACY.md for controls. Passing automated directory validation does not imply Anthropic approval; publication in its directory requires a separate review.
+No claim of semantic truth, universal claim detection, or guaranteed interception of visible responses. Smaller tool text is not proof of token or monetary savings; BDX-005 remains an experiment. External catalog display and live authenticated sessions require separate checks.

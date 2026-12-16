@@ -165,17 +165,14 @@ Every surface in detail: [getting started](https://github.com/tsyyan/buddie/blob
 
 | | Version |
 |---|---|
-| Release described here: PyPI, GitHub Releases, the Desktop bundle, the MCP Registry | **2.0.8** |
+| PyPI, GitHub Releases, Desktop bundle, MCP Registry | **2.0.8** |
+| Next version | **2.1.0**, prepared, not yet released |
 
-Upgrading from 2.0.5 changes nothing you have to do: 2.0.8 makes the hook's Python commands explicit for Anthropic directory inspection, preserving isolated mode, interpreter fallback and hook behavior. Claude Code's marketplace continues to install releases from `plugin-stable`.
+The registries still give 2.0.8. For the development version, use `pip install git+https://github.com/tsyyan/buddie@release/2.1.0-qualification` after this branch is pushed.
 
-Upgrading from 2.0.2: 2.0.4 includes canonical Discovery, the README-style dog icon and Toolkit positioning, Linux worker guard hardening, and Stop-hook guidance that asks for corrections without repeating the already displayed answer. No new permissions are required; on Linux a failed parent-death guard now prevents the regex worker from running. Discovery leaves unavailable checks unverified. The 2.0.3 candidate was superseded before publication.
+2.1.0 prepares a common package for four CLI clients, environment anchors, background CI waiting and smaller verification tool responses. The whole receipt remains available. Update v1/feedback-v1 schema validators before upgrading; the default v0 format remains supported.
 
-Upgrading from 2.0.1 changes nothing you have to do: 2.0.2 adds the local feedback tools (`feedback_start`,
-`feedback_resolve`, `feedback_accept`), GitHub citation checks and versioned public release notes. Upgrading from
-2.0.0 changes nothing; 2.0.1 fixed how the MCP server reads its input on Windows systems whose code page is not
-UTF-8. Upgrading from 1.1.1 changes nothing for a 1.x setup. What can differ, and why, is in the
-[changelog](https://github.com/tsyyan/buddie/blob/v2.0.8/CHANGELOG.md).
+See the [changelog](https://github.com/tsyyan/buddie/blob/v2.0.8/CHANGELOG.md) for earlier releases.
 
 ## Documentation
 
@@ -188,6 +185,8 @@ UTF-8. Upgrading from 1.1.1 changes nothing for a 1.x setup. What can differ, an
 | Security and privacy | [Limitations](https://github.com/tsyyan/buddie/blob/v2.0.8/docs/limitations.md), [security](https://github.com/tsyyan/buddie/blob/v2.0.8/docs/security.md), [privacy](https://github.com/tsyyan/buddie/blob/v2.0.8/PRIVACY.md) |
 | Contributing | [CONTRIBUTING.md](https://github.com/tsyyan/buddie/blob/v2.0.8/CONTRIBUTING.md) |
 | Everything else | [Documentation index](https://github.com/tsyyan/buddie/blob/v2.0.8/docs/README.md) |
+
+**Feedback:** [Report a problem or suggest an improvement](https://github.com/tsyyan/buddie/issues/new/choose) (public; redact private data).
 
 ## Limitations
 

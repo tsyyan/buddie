@@ -479,3 +479,27 @@ def test_a_check_a_policy_floor_brings_back_is_not_a_profile_exclusion(world):
     scope = r["predicate"]["scope"]
     assert "file_anchor" in scope["executed"] and "file_anchor" not in scope["requested"]["checks"]
     assert "file_anchor" not in {e["check"] for e in scope["excluded"]}
+
+
+def test_208_receipt_remains_coherent_for_210_reader():
+    # Frozen output from v2.0.8, developer profile, no claims, offline.
+    legacy = json.loads((ROOT / 'tests/data/receipt-v1-2.0.8.json').read_text(encoding='utf-8'))
+    assert legacy['predicate']['producer']['buddie'] == '2.0.8'
+    assert validate(legacy, receipts.SCHEMA) == []
+    assert receipts.problems(legacy) == []
+    assert 'of 11 checks ran' in receipts.line(legacy)
+
+
+def test_current_receipt_cannot_omit_environment_check(world):
+    receipt = receipts.render(run(world, 'No claims.', profile='research'), 'v1')
+    receipt['predicate']['producer']['buddie'] = '2.1.0'
+    scope = receipt['predicate']['scope']
+    scope['excluded'] = [e for e in scope['excluded'] if e['check'] != 'env_anchor']
+    assert 'scope.excluded is not exactly the checks that did not run' in receipts.problems(receipt)
+
+
+@pytest.mark.parametrize("producer", [None, "bad", {}, {"buddie": None}, {"buddie": ""}])
+def test_bad_producer_is_reported_instead_of_crashing(world, producer):
+    r = receipts.render(run(world, "No claims.", profile="research"), "v1")
+    r["predicate"]["producer"] = producer
+    assert any("producer" in p for p in receipts.problems(r))
