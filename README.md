@@ -189,6 +189,8 @@ UTF-8. Upgrading from 1.1.1 changes nothing for a 1.x setup. What can differ, an
 | Contributing | [CONTRIBUTING.md](https://github.com/tsyyan/buddie/blob/v2.0.8/CONTRIBUTING.md) |
 | Everything else | [Documentation index](https://github.com/tsyyan/buddie/blob/v2.0.8/docs/README.md) |
 
+**Feedback:** [Report a problem or suggest an improvement](https://github.com/tsyyan/buddie/issues/new/choose) (public; redact private data).
+
 ## Limitations
 
 buddie is not a truth detector. It checks claims in the forms it recognises, such as quotations with links and
