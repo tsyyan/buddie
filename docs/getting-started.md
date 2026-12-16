@@ -37,6 +37,8 @@ is being prepared.
 
 ### Codex
 
+Until 2.1.0 is released, use the existing 2.0.8 marketplace from the repository root; the following pinned branch applies to 2.1.0.
+
 ```bash
 codex plugin marketplace add tsyyan/buddie@plugin-stable
 ```
@@ -50,7 +52,7 @@ session log is not Claude Code's transcript. Setup and the MCP-only route: [inst
 
 ### Gemini CLI and GitHub Copilot CLI
 
-From 2.1.0, `plugin-stable` is also a Gemini CLI extension and a Copilot CLI plugin: [install-gemini.md](install-gemini.md),
+Once 2.1.0 is released, `plugin-stable` is also a Gemini CLI extension and a Copilot CLI plugin: [install-gemini.md](install-gemini.md),
 [install-copilot.md](install-copilot.md). Both get the MCP tools and the guidance (`GEMINI.md`, the skills), without a
 gate: nothing holds an answer back automatically.
 

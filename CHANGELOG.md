@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## buddie 2.1.0 (not released)
+
+Public release content is generated from `releases/2.1.0.json` and bound to the candidate.
+
+- Feedback: structured issue forms for incorrect verification, onboarding and usability reports.
+- Catalog updates regenerate Kilo metadata and refuse ambiguous branch reuse.
+- Experiments: fix short HTTP 429 retries without replacing the request payload.
+- receipt-v1: preserve validation of archived 2.0.x receipts with their original check universe.
 
 - Docs: install guides for Gemini CLI and GitHub Copilot CLI; Codex now installs from `plugin-stable`
   (`codex plugin marketplace add tsyyan/buddie@plugin-stable`) instead of following `main`.
