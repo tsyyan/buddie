@@ -496,3 +496,10 @@ def test_current_receipt_cannot_omit_environment_check(world):
     scope = receipt['predicate']['scope']
     scope['excluded'] = [e for e in scope['excluded'] if e['check'] != 'env_anchor']
     assert 'scope.excluded is not exactly the checks that did not run' in receipts.problems(receipt)
+
+
+@pytest.mark.parametrize("producer", [None, "bad", {}, {"buddie": None}, {"buddie": ""}])
+def test_bad_producer_is_reported_instead_of_crashing(world, producer):
+    r = receipts.render(run(world, "No claims.", profile="research"), "v1")
+    r["predicate"]["producer"] = producer
+    assert any("producer" in p for p in receipts.problems(r))

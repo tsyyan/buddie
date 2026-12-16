@@ -41,6 +41,29 @@ class CatalogDelivery(unittest.TestCase):
             self.assertEqual(catalog_bump.main([str(file), "2.0.8"]), 0)
             self.assertEqual(catalog_bump.main([str(file), "2.0.8", "--check"]), 0)
 
+    def test_generated_kilo_check_only_checks_buddie_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "marketplace.yaml"
+            source = ("items:\n  - id: other\n    url: https://example.org/v9.0.0/docs\n"
+                      "  - id: buddie\n    command: buddie@2.1.0\n"
+                      "  - id: another\n    url: https://example.org/v1.0.0/docs\n")
+            file.write_text(source, encoding="utf-8")
+            self.assertEqual(catalog_bump.main([str(file), "2.1.0", "--check", "--kilo-generated"]), 0)
+            self.assertEqual(file.read_text(encoding="utf-8"), source)
+            file.write_text(source.replace("buddie@2.1.0", "buddie@2.0.8"), encoding="utf-8")
+            self.assertEqual(catalog_bump.main([str(file), "2.1.0", "--check", "--kilo-generated"]), 1)
+            file.write_text(source + "  - id: buddie\n    command: buddie@2.1.0\n", encoding="utf-8")
+            self.assertEqual(catalog_bump.main([str(file), "2.1.0", "--check", "--kilo-generated"]), 1)
+
+    def test_generator_isolated_from_token_and_git_metadata(self):
+        workflow = (ROOT / ".github" / "workflows" / "catalogs.yml").read_text(encoding="utf-8")
+        self.assertIn("git archive HEAD", workflow)
+        self.assertIn("docker run --rm", workflow)
+        self.assertIn("--cap-drop=ALL", workflow)
+        self.assertIn("--security-opt no-new-privileges", workflow)
+        self.assertIn('--mount "type=bind,src=$stage,dst=/work"', workflow)
+        self.assertIn('persist-credentials: false', workflow)
+
     def test_workflow_regenerates_kilo_and_refuses_unsafe_reuse(self):
         workflow = (ROOT / ".github" / "workflows" / "catalogs.yml").read_text(encoding="utf-8")
         self.assertIn("npx --no-install tsx generate-mcps-marketplace.ts", workflow)

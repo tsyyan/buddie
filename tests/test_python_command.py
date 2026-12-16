@@ -29,7 +29,7 @@ def _windows(monkeypatch, works: set[str], chosen: str | None = None):
         monkeypatch.delenv("CLAUDE_PLUGIN_OPTION_PYTHON_COMMAND", raising=False)
     else:
         monkeypatch.setenv("CLAUDE_PLUGIN_OPTION_PYTHON_COMMAND", chosen)
-    monkeypatch.setattr("shutil.which", lambda c: f"C:/bin/{c}.exe" if c in works | {"python3"} else None)
+    monkeypatch.setattr("shutil.which", lambda c: str(Path.home().anchor) + f"buddie-test-bin/{c}.exe" if c in works | {"python3"} else None)
 
     def run(argv, **kw):
         name = Path(argv[0]).stem
@@ -84,3 +84,24 @@ def test_session_start_without_a_hint_prints_plain_context(monkeypatch):
     out = io.StringIO()
     hook.session_start({"hook_event_name": "SessionStart", "session_id": "s"}, out=out)
     assert out.getvalue() == "past lessons\n"
+
+def test_windows_hint_does_not_load_user_python_startup(monkeypatch):
+    _windows(monkeypatch, works={"python", "py"})
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append((argv, kwargs))
+        return subprocess.CompletedProcess(argv, 0 if Path(argv[0]).stem == "python" else 1)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert "python" in hook.python_hint("win32")
+    assert calls
+    assert all("-I" in a and "-S" in a and k["timeout"] <= 5 for a, k in calls)
+
+
+def test_windows_hint_does_not_probe_executable_found_in_workspace(monkeypatch, tmp_path):
+    _windows(monkeypatch, works=set())
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("shutil.which", lambda c: str(tmp_path / (c + ".exe")))
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("workspace executable was probed"))
+    assert "install Python 3.11" in hook.python_hint("win32")

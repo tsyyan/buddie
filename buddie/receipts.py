@@ -67,7 +67,8 @@ CHECKS = tuple(c.value for c in core.Check)
 def _checks_for_receipt(receipt: dict) -> tuple[str, ...]:
     """The check universe of released v1 producers before the environment module.
     Producer is self-reported: this is compatibility, not authenticity."""
-    producer = receipt.get("predicate", {}).get("producer", {}).get("buddie")
+    producer = receipt.get("predicate", {}).get("producer")
+    producer = producer.get("buddie") if isinstance(producer, dict) else None
     if isinstance(producer, str) and re.fullmatch(r"2\.0\.[0-8]", producer):
         return tuple(check for check in CHECKS if check != "env_anchor")
     return CHECKS
@@ -288,6 +289,9 @@ def problems(receipt: dict) -> list[str]:
     if receipt.get("predicateType") != V1:
         out.append(f"predicateType is {receipt.get('predicateType')!r}, not {V1}")
 
+    producer = pred.get("producer")
+    if not isinstance(producer, dict) or not isinstance(producer.get("buddie"), str) or not producer["buddie"]:
+        out.append("predicate.producer.buddie: expected a nonempty version string")
     checks = _checks_for_receipt(receipt)
 
     def ordered(name, ids):

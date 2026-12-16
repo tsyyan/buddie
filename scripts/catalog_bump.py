@@ -36,16 +36,29 @@ def bump(text: str, version: str) -> tuple[str, list[str]]:
     return TAG.sub(version, PIN.sub(version, text)), found
 
 
+def kilo_entry(text: str) -> str:
+    """Find exactly one Buddie item in Kilo's generated list; leave other products out of version checks."""
+    items = list(re.finditer(r"(?m)^  - id:[ \t]*([^\r\n]+)", text))
+    matches = [i for i, item in enumerate(items) if item.group(1).strip() == "buddie"]
+    if len(matches) != 1:
+        raise ValueError("expected exactly one buddie entry in the generated Kilo catalog")
+    i = matches[0]
+    return text[items[i].start():items[i+1].start() if i+1 < len(items) else len(text)]
+
+
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     check = "--check" in args
-    args = [a for a in args if a != "--check"]
-    if len(args) != 2 or not VERSION.match(args[1]):
+    kilo = "--kilo-generated" in args
+    args = [a for a in args if a not in ("--check", "--kilo-generated")]
+    if len(args) != 2 or not VERSION.match(args[1]) or (kilo and not check):
         print(__doc__.strip().splitlines()[3], file=sys.stderr)
         return 2
     path, version = Path(args[0]), args[1]
     text = path.read_text(encoding="utf-8")
     try:
+        if kilo:
+            text = kilo_entry(text)
         new, found = bump(text, version)
     except ValueError as error:
         print(f"{path}: {error}", file=sys.stderr)

@@ -30,6 +30,8 @@ jobs:
       INPUT: ${{ inputs.version || github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - name: the version, on PyPI; the catalog's fork, branch, upstream and file
         id: what
         run: |
@@ -73,12 +75,29 @@ jobs:
               new_pr=yes
             fi
           fi
+          # Never write through a link in external repository content.
+          [ -f "$FILE" ] && [ "$(realpath -e "$FILE")" = "$(pwd -P)/$FILE" ] || exit 1
           python3 ../scripts/catalog_bump.py "$FILE" "$V"
           if [ "${{ matrix.catalog }}" = kilo ]; then
-            # Kilo reviews require its derived catalog to match MCP.yaml.
-            npm ci --prefix bin --no-audit --no-fund
-            (cd bin && npx --no-install tsx generate-mcps-marketplace.ts)
-            python3 ../scripts/catalog_bump.py mcps/marketplace.yaml "$V" --check
+            # The external npm scripts and generator get only an archive of tracked files,
+            # not the runner's credentials, git metadata, socket, or workspace.
+            stage=$(mktemp -d)
+            trap 'rm -rf -- "$stage"' EXIT
+            git archive HEAD | tar -xf - -C "$stage"
+            [ "$(realpath -e "$stage/$FILE")" = "$stage/$FILE" ]
+            cp "$FILE" "$stage/$FILE"
+            docker run --rm --user "$(id -u):$(id -g)" --cap-drop=ALL \
+              --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev \
+              --mount "type=bind,src=$stage,dst=/work" --workdir /work --env HOME=/tmp \
+              node:22-bookworm-slim sh -ec 'npm ci --prefix bin --no-audit --no-fund; cd bin; npx --no-install tsx generate-mcps-marketplace.ts'
+            # Import only the expected regular output, and only if the input was retained.
+            [ "$(realpath -e "$stage/$FILE")" = "$stage/$FILE" ]
+            cmp "$FILE" "$stage/$FILE"
+            generated=mcps/marketplace.yaml
+            [ -f "$stage/$generated" ] && [ "$(realpath -e "$stage/$generated")" = "$stage/$generated" ] || exit 1
+            [ "$(realpath -e "$generated")" = "$(pwd -P)/$generated" ]
+            cp "$stage/$generated" "$generated"
+            python3 ../scripts/catalog_bump.py mcps/marketplace.yaml "$V" --check --kilo-generated
           fi
           git diff --check
           if git diff --quiet; then

@@ -227,8 +227,13 @@ def python_hint(platform: str | None = None) -> str | None:
         if not path:
             return False
         try:
-            return subprocess.run([path, "-c", "import sys; sys.exit(sys.version_info < (3, 11))"],
-                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=15).returncode == 0
+            # shutil.which on older Windows Python can prefer the working directory.
+            # Do not execute a project-local candidate just to give diagnostic advice.
+            candidate = Path(path).resolve()
+            if candidate.is_relative_to(Path.cwd().resolve()):
+                return False
+            return subprocess.run([path, "-I", "-S", "-c", "import sys; sys.exit(sys.version_info < (3, 11))"],
+                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=4).returncode == 0
         except (OSError, subprocess.SubprocessError):
             return False
 
