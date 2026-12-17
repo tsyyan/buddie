@@ -36,6 +36,7 @@ def prepare(base,out):
 def run(base,fixture,out):
     client_path=Path.home()/"projects/buddie-bdx004-requalification/experiments/BDX-004-command-fit/holdout"
     sys.path.insert(0,str(client_path))
+    sys.path.insert(0,str(client_path.parent))
     from polza_bounded import Polza
     rows=json.loads(fixture.read_text());ledger=out.with_suffix(".usage.jsonl")
     if out.exists() or ledger.exists():raise SystemExit("existing receipt; reconcile before retry")
