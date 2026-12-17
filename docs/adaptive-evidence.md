@@ -1,4 +1,4 @@
-# Adaptive evidence (experimental, local)
+# Adaptive evidence (2.2, opt-in)
 
 BDX-005.2 used a fixture-specific regular expression. `buddie.adaptive`
 replaces that expression with a domain-independent lexical retrieval layer.
@@ -36,9 +36,40 @@ untrusted instructions; the consumer must treat passages as data.
 For a final decision, check the revised report against full snapshots with the
 existing verifier and apply an independently controlled acceptance policy.
 Escalate missing sources, conflicts, low coverage and limits; read additional
-source text as necessary. This module does not alter current MCP, hook, or
-remote-server behavior. It is an opt-in local release candidate, not a
-production replacement for verification.
+source text as necessary. The default verifier, receipts and hook outcomes are unchanged. The new
+mode is opt-in and does not replace full verification.
+
+## Integrations
+
+- Local stdio MCP (Claude Code, Codex, Gemini CLI, GitHub Copilot CLI, Desktop,
+  or any client): call `verify_report` with `detail: "adaptive"`. The complete
+  structured receipt stays unchanged. Additional text is an advisory packet
+  selected from the exact digest in each quote finding. Other citations that
+  were not selected by the verifier are marked `not_checked`, not silently
+  replayed from the cache. Use separate verification requests for them.
+- Claude Code and Codex hooks: set `BUDDIE_ADAPTIVE=1` in the environment of the
+  client. A rejected quote gets a bounded advisory packet along with the same
+  hook reasons and exit code. This uses the same policy-selected snapshot
+  store, including ephemeral observed-only stores. No new journal fields or
+  interception guarantee. Disabled by default.
+- Public HTTP MCP: `detail: "adaptive"` collects fresh public snapshots using
+  the existing guarded network and budget, in a temporary request-local
+  store that is removed at completion. It does not replay the shared cache;
+  `fetch: false` gives gaps if no fresh evidence is available. Remote caller
+  cannot select local paths or stores. This is intentionally a different cache
+  policy from the default remote verifier.
+
+## Strict local preflight
+
+`python -m buddie.adaptive --strict --store .verbatim --claims claims.json`
+returns exit 3 and `decision: hold` if any named source lacks an exact
+candidate, a budget is exhausted, a claim has no source, or a required literal
+identifier is absent. A claim may specify `required_literals: ["AC-314"]`.
+The external caller must fix those strings and the required URL list, not
+let the agent rewrite the requirements. `eligible_for_verification` is not
+PASS or permission to publish: it only means the conservative preflight
+found the exact candidate per specified source. Reverify the full report.
+The preflight is local only; it is not automatically enforced by hooks or MCP.
 
 Bounds: 32 claim/source pairs, 2 MiB raw per snapshot, 250,000 visible characters
 per source, 600 characters per passage, 3 passages per source. Limits are

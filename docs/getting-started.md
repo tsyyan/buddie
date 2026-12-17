@@ -28,7 +28,7 @@ buddie needs Python 3.11 or newer and has no dependencies.
 ```
 
 From a shell: `claude plugin marketplace add tsyyan/buddie`, then `claude plugin install buddie@buddie`. The plugin
-installs the released compact plugin from the `plugin-stable` branch (2.0.8 today), not unreleased work on `main`. Its hook checks the final answer at `Stop` and messages sent with
+installs the released compact plugin from the `plugin-stable` branch (2.1.0 today), not unreleased work on `main`. Its hook checks the final answer at `Stop` and messages sent with
 `SendMessage`; on `FAIL` the agent receives the reasons. At `Stop` the answer is already displayed, so the hook asks
 for corrected lines without repeating the full answer. Optional: a GitHub token for `pr:` and
 `ci:`, which the plugin asks for and keeps as a secret. Levels, the intro mode and what the hook reads:
@@ -37,7 +37,7 @@ is being prepared.
 
 ### Codex
 
-Until 2.1.0 is released, use the existing 2.0.8 marketplace from the repository root; the following pinned branch applies to 2.1.0.
+The published 2.1.0 package is available from the stable marketplace branch.
 
 ```bash
 codex plugin marketplace add tsyyan/buddie@plugin-stable
@@ -52,13 +52,13 @@ session log is not Claude Code's transcript. Setup and the MCP-only route: [inst
 
 ### Gemini CLI and GitHub Copilot CLI
 
-Once 2.1.0 is released, `plugin-stable` is also a Gemini CLI extension and a Copilot CLI plugin: [install-gemini.md](install-gemini.md),
+Since 2.1.0, `plugin-stable` is also a Gemini CLI extension and a Copilot CLI plugin: [install-gemini.md](install-gemini.md),
 [install-copilot.md](install-copilot.md). Both get the MCP tools and the guidance (`GEMINI.md`, the skills), without a
 gate: nothing holds an answer back automatically.
 
 ### Claude Desktop
 
-Download `buddie-<version>.mcpb` from the [releases](https://github.com/tsyyan/buddie/releases) (2.0.8 today) and open
+Download `buddie-<version>.mcpb` from the [releases](https://github.com/tsyyan/buddie/releases) (2.1.0 today) and open
 it. Desktop has no hooks, so Claude has to call `verify_report` itself, and `run:` is unchecked.
 [install-claude-desktop.md](install-claude-desktop.md).
 
@@ -70,7 +70,7 @@ For a client that starts a command (stdio), with [uv](https://docs.astral.sh/uv/
 uvx buddie serve
 ```
 
-This runs the latest release on PyPI (2.0.8 today); `uvx buddie@2.0.8 serve` pins that version. A
+This runs the latest release on PyPI (2.1.0 today); `uvx buddie@2.1.0 serve` pins that version. A
 remote server you host for claude.ai or ChatGPT: [deploy.md](deploy.md).
 
 ### Terminal or CI
@@ -91,7 +91,7 @@ git clone https://github.com/tsyyan/buddie
 ```
 
 `python3 run.py verify REPORT.md --repo .` runs from the clone with nothing installed, and `pip install .` installs
-2.0.8. Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md).
+2.1.0. Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## MCP tools
 

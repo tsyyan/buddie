@@ -123,3 +123,33 @@ def test_short_unrelated_words_are_not_enough(tmp_path):
     add(s,U,'The report was published by the team for the office.'+FILLER)
     rows=run(s,'the quantum processor reached a stable superconducting configuration')[0]['passages']
     assert not rows
+
+def test_strict_readiness_requires_all_sources(tmp_path):
+    from buddie.adaptive import strict_readiness
+    s=Store(tmp_path);q='The customer AC-314 has priority status.'
+    add(s,U,q)
+    result=strict_readiness(s,[{'id':'q','quote':q,'urls':[U,V],'required_literals':['AC-314']}])
+    assert result['decision']=='hold' and result['authority']=='none'
+    assert any(r['source']==V for r in result['reasons'])
+    add(s,V,q)
+    assert strict_readiness(s,[{'id':'q','quote':q,'urls':[U,V],'required_literals':['AC-314']}])['decision']=='eligible_for_verification'
+
+def test_strict_readiness_rejects_identity_change_even_when_quote_exists(tmp_path):
+    from buddie.adaptive import strict_readiness
+    s=Store(tmp_path);q='The customer AC-341 has priority status.'
+    add(s,U,q)
+    result=strict_readiness(s,[{'id':'q','quote':q,'urls':[U],'required_literals':['AC-314']}])
+    assert result['decision']=='hold'
+    assert any(r['reason']=='required_literal_missing' for r in result['reasons'])
+
+def test_strict_readiness_no_claims_or_urls_is_not_eligible(tmp_path):
+    from buddie.adaptive import strict_readiness
+    s=Store(tmp_path)
+    assert strict_readiness(s,[])['decision']=='hold'
+    assert strict_readiness(s,[{'id':'q','quote':'A report must not be empty.','urls':[]}])['decision']=='hold'
+
+def test_strict_readiness_does_not_match_identifier_prefix(tmp_path):
+    from buddie.adaptive import strict_readiness
+    s=Store(tmp_path);q='The customer AC-3140 has priority status.'
+    add(s,U,q)
+    assert strict_readiness(s,[{'id':'q','quote':q,'urls':[U],'required_literals':['AC-314']}])['decision']=='hold'

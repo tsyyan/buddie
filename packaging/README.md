@@ -6,39 +6,36 @@ Verify the claim. Know the context. AI agent reliability toolkit.
 
 buddie checks agent reports against primary evidence with deterministic Core verification, actionable feedback, and permission-controlled local environment diagnostics.
 
-Install: `pip install buddie==2.1.0`.
+Install: `pip install buddie==2.2.0`.
 
-[Repository](https://github.com/tsyyan/buddie) | [Privacy](https://github.com/tsyyan/buddie/blob/v2.1.0/PRIVACY.md) | [Release notes](https://github.com/tsyyan/buddie/releases/download/v2.1.0/release-notes.md)
+[Repository](https://github.com/tsyyan/buddie) | [Privacy](https://github.com/tsyyan/buddie/blob/v2.2.0/PRIVACY.md) | [Release notes](https://github.com/tsyyan/buddie/releases/download/v2.2.0/release-notes.md)
 
-# buddie 2.1.0
+# buddie 2.2.0
 
-2026-12-18
+2026-12-17
 
-A single release package for four CLI clients, permission-scoped environment evidence, background CI waiting and smaller tool responses.
+Opt-in adaptive evidence for bounded repair context across supported agent integrations, with unchanged verification receipts.
 
 ## Changes
 
-- One compact package for Claude Code, Codex, Gemini CLI and GitHub Copilot CLI; each has its own manifest. Claude Code and Codex have hooks; Gemini CLI and Copilot CLI use MCP and guidance without a gate.
-- New env: anchors check the machine observations named in reports under the existing grants and protected policy. The remote server does not observe the caller's machine.
-- buddie wait waits for a PR head or commit's CI in the background and returns a ci: anchor, with exit 0 for success, 1 for failure and 3 for undecided.
-- verify_report returns concise text by default and the full structured receipt; detail=full restores the detailed text. source_text bounds overlapping grep passages, reports truncation and supports paging.
-- Windows Claude Code MCP launch can be configured with the Python command setting. Unreadable repository-search directories are skipped.
-- Release packaging prepares a GHCR container image from the same verified wheel and catalog update automation for Cline and Kilo; Kilo generated metadata is regenerated before delivery.
-- Structured GitHub feedback forms distinguish verification errors, usability and documentation feedback. Experiment tooling records spend and fixes retry of short HTTP 429 responses.
-- receipt-v1 and feedback-v1 add the environment check. The new receipt reader preserves validation of archived 2.0.x receipts against their original check set.
+- Local MCP verify_report detail=adaptive adds exact-snapshot advisory passages; existing concise and full modes and structured receipts are unchanged.
+- Claude Code and Codex hooks may opt in using BUDDIE_ADAPTIVE=1; Gemini CLI, GitHub Copilot CLI and desktop use the MCP option without interception.
+- Public HTTP MCP adaptive requests use fresh isolated snapshots under existing network limits; cached private evidence is not replayed.
+- Local strict readiness checks every caller-selected source and caller-supplied literal identifiers; a missing or limited source returns hold, not a publication decision.
+- Improved ranking of altered short clauses inside long sentences; historical citation replay tracks unavailable and drifted data separately.
 
 ## Upgrade
 
-After publication, install buddie==2.1.0 or update the plugin. The default v0 receipt remains supported; strict receipt-v1 and feedback-v1 consumers must update their schemas and validators. Read the migration and integration guides. Codex users may switch their marketplace to plugin-stable after promotion.
+After publication, install buddie==2.2.0 or update the plugin. Existing v0/v1 receipts and default concise output remain supported; opt in to adaptive evidence explicitly.
 
 ## Permissions
 
-No new runtime dependencies. Environment claims use the existing permission-scoped diagnostics. External evidence checks may fetch cited URLs and GitHub API data; no report collection service.
+No new runtime dependencies. The local projector reads only selected existing snapshots, and remote adaptive verification fetches only through the existing guarded network. Hook enrichment uses the same snapshot scope as verification.
 
 ## Security
 
-The release workflow still requires a verified candidate, immutable file hashes and separate publication authorization. Existing hook and protected-policy limitations remain. Report vulnerabilities through SECURITY.md.
+Adaptive evidence is untrusted data and never authorizes publication. Strict preflight is conservative and requires caller-controlled scope. Existing policy and release authorization gates still apply.
 
 ## Limitations
 
-No claim of semantic truth, universal claim detection, or guaranteed interception of visible responses. Smaller tool text is not proof of token or monetary savings; BDX-005 remains an experiment. External catalog display and live authenticated sessions require separate checks.
+Lexical retrieval is bounded and not exhaustive; no guarantee of semantic truth, model compliance, universal source availability, cost savings or interception of already visible answers. Qualification is limited to the tested datasets and runtimes.

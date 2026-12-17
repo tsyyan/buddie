@@ -172,6 +172,33 @@ def project(store: Store, claims: list[dict], *, max_visible: int=MAX_VISIBLE) -
     return {"schema":"buddie.adaptive-evidence/v1","authority":"none","exhaustive":False,
             "claims":[{"id":cid,"sources":[_source(store,u,q,max_visible) for u in urls]} for cid,q,urls in checked]}
 
+def strict_readiness(store, claims):
+    """Conservative, local preflight. The caller (not the model) must fix the
+    claim scope, URLs and required literal identifiers. Never a PASS or grant.
+    Exact candidate required per source; limits and absent evidence hold.
+    """
+    packet = project(store, claims)
+    reasons = []
+    if not claims:
+        reasons.append({"reason":"no_claims"})
+    for c, row in zip(claims, packet["claims"]):
+        literals = c.get("required_literals", [])
+        if (not isinstance(literals,list) or len(literals)>16 or any(
+            not isinstance(v,str) or not v.strip() or len(v)>128 for v in literals)):
+            raise ValueError("invalid required literals")
+        if not row["sources"]:
+            reasons.append({"id":c["id"],"reason":"no_sources"})
+        for literal in literals:
+            pattern = r"(?<![\w-])" + re.escape(literal) + r"(?![\w-])"
+            if not re.search(pattern,c["quote"]):
+                reasons.append({"id":c["id"],"reason":"required_literal_missing","literal":literal})
+        for src in row["sources"]:
+            if src["status"] != "candidates" or not any(p["exact_substring"] for p in src["passages"]):
+                reasons.append({"id":c["id"],"source":src["url"],"reason":"exact_evidence_not_established"})
+    return {"schema":"buddie.adaptive-readiness/v1","authority":"none",
+            "decision":"hold" if reasons else "eligible_for_verification","reasons":reasons,"projection":packet}
+
+
 def receipt_projection(store, text, receipt):
     """Advisory from the exact digest of the verifier's selected quote row.
 
@@ -230,12 +257,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store",required=True)
     parser.add_argument("--claims",required=True,type=Path)
+    parser.add_argument("--strict",action="store_true",help="hold (exit 3) unless exact evidence exists per selected source and required literals are present")
     args=parser.parse_args()
     with args.claims.open("rb") as f:
         data=f.read(256*1024+1)
     if len(data)>256*1024:
         parser.error("claims input too large")
-    print(json.dumps(project(Store(args.store),json.loads(data)),ensure_ascii=False))
+    result = (strict_readiness if args.strict else project)(Store(args.store),json.loads(data))
+    print(json.dumps(result,ensure_ascii=False))
+    if args.strict and result["decision"] == "hold":
+        raise SystemExit(3)
 
 if __name__=="__main__":
     main()
