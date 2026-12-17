@@ -1,6 +1,5 @@
 """End-to-end integration of adaptive sidecar without changing verdicts."""
 import io
-import json
 from buddie import mcp, remote, hook
 from buddie.verbatim.store import Store
 from buddie.stores import UnionStore
@@ -52,9 +51,20 @@ def test_pinned_union_and_unverified_alternative(tmp_path):
     assert any(r["url"]==ALT and r["status"]=="not_checked" and not r["passages"] for r in rows)
     assert packet["requires_review"]
 
-def test_remote_does_not_advertise_local_adaptive(tmp_path):
+def test_remote_adaptive_does_not_replay_shared_snapshots(tmp_path, monkeypatch):
+    s=Store(tmp_path/"shared");s.add(URL,(ACTUAL+FILL).encode(),content_type="text/plain")
+    monkeypatch.setenv("VERBATIM_STORE",str(s.root))
     tool=next(t for t in remote.tools() if t["name"]=="verify_report")
-    assert "adaptive" not in tool["inputSchema"]["properties"]["detail"]["enum"]
+    assert "adaptive" in tool["inputSchema"]["properties"]["detail"]["enum"]
+    result=remote.handle({"jsonrpc":"2.0","id":1,"method":"tools/call",
+        "params":{"name":"verify_report","arguments":{"text":report(ACTUAL),"fetch":False,
+            "github":False,"detail":"adaptive"}}})["result"]
+    assert result["isError"] is False
+    assert result["structuredContent"]["predicate"]["outcome"]=="GAPS"
+    assert "Adaptive evidence (advisory" in result["content"][0]["text"]
+    assert "not_checked" in result["content"][0]["text"]
+    assert FILL.strip() not in result["content"][0]["text"]
+
 
 def test_hook_opt_in_does_not_change_exit_or_log_content(tmp_path, monkeypatch):
     s=Store(tmp_path/".verbatim");s.add(URL,(ACTUAL+FILL).encode(),content_type="text/plain")

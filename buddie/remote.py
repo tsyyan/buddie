@@ -192,7 +192,9 @@ def budgeted(tool):
 def verify_report(args: dict) -> tuple[dict, bool]:
     from buddie.effects import github_get
     from buddie.verify import assess_selected
-    _only(args, {"text", "fetch", "numbers", "github"})
+    _only(args, {"text", "fetch", "numbers", "github", "detail"})
+    if args.get("detail", "concise") not in ("concise", "full", "adaptive"):
+        raise ValueError("unknown detail mode")
     if not args.get("text"):
         raise ValueError("give text")
     if len(set(LINK.findall(args["text"]))) > MAX_REPORT_URLS:
@@ -201,6 +203,19 @@ def verify_report(args: dict) -> tuple[dict, bool]:
     # Local stores may contain authenticated private responses. Never replay them merely by a public caller's URL.
     token = SAVED_SOURCES.set(False)
     try:
+        if args.get("detail") == "adaptive":
+            # Never enlarge public access to a shared cache. Only snapshots collected
+            # under this request's guarded network and budget may be projected.
+            from tempfile import TemporaryDirectory
+            from buddie.adaptive import receipt_note
+            from buddie.verbatim.store import Store
+            with TemporaryDirectory(prefix="buddie-public-adaptive-") as tmp:
+                store=Store(tmp)
+                receipt=assess_selected(args["text"],name="report",repos=[],store=store,
+                    fetch=args.get("fetch",True),mandate=False,
+                    github=public_github(github_get) if args.get("github",True) else None,
+                    numbers=args.get("numbers","gap"),environment=False)[0]
+                return receipt,False,receipt_note(store,args["text"],receipt)
         receipt = assess_selected(args["text"], name="report", repos=[], fetch=args.get("fetch", True),
                                   mandate=False,
                                   github=public_github(github_get) if args.get("github", True) else None,
@@ -253,7 +268,8 @@ def tools() -> list[dict]:
         schema = dict(tool["inputSchema"])
         schema["properties"] = {k: v for k, v in schema["properties"].items() if k not in _DROP[tool["name"]]}
         if tool["name"] == "verify_report":
-            schema["properties"]["detail"] = dict(schema["properties"]["detail"], enum=["concise","full"])
+            schema["properties"]["detail"] = dict(schema["properties"]["detail"],
+                description="concise or full receipt; adaptive additionally projects only public snapshots freshly collected in this call (no shared-cache replay)")
             schema["required"] = ["text"]
             schema["properties"]["text"] = {"type": "string", "description": "the report itself (Markdown)"}
             tool = dict(tool, description=tool["description"] + " " + REMOTE_SCOPE.strip())
