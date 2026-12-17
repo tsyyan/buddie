@@ -14,7 +14,7 @@ Install: `pip install buddie==2.2.0`.
 
 2026-12-17
 
-Opt-in adaptive evidence for bounded repair context across supported agent integrations, with unchanged verification receipts.
+Opt-in adaptive evidence and local evidence routing for bounded repair context, with unchanged verification receipts.
 
 ## Changes
 
@@ -23,6 +23,7 @@ Opt-in adaptive evidence for bounded repair context across supported agent integ
 - Public HTTP MCP adaptive requests use fresh isolated snapshots under existing network limits; cached private evidence is not replayed.
 - Local strict readiness checks every caller-selected source and caller-supplied literal identifiers; a missing or limited source returns hold, not a publication decision.
 - Improved ranking of altered short clauses inside long sentences; historical citation replay tracks unavailable and drifted data separately.
+- Local Adaptive Routing via CLI and Python selects direct, adaptive, full or hold and checks proposals against all pinned required sources without calling a model.
 
 ## Upgrade
 
@@ -34,8 +35,8 @@ No new runtime dependencies. The local projector reads only selected existing sn
 
 ## Security
 
-Adaptive evidence is untrusted data and never authorizes publication. Strict preflight is conservative and requires caller-controlled scope. Existing policy and release authorization gates still apply.
+Adaptive evidence is untrusted data and never authorizes publication. Strict preflight is conservative and requires caller-controlled scope. Existing policy and release authorization gates still apply. Full-route context can include sensitive source data and must remain inside the caller's approved boundary.
 
 ## Limitations
 
-Lexical retrieval is bounded and not exhaustive; no guarantee of semantic truth, model compliance, universal source availability, cost savings or interception of already visible answers. Qualification is limited to the tested datasets and runtimes.
+Lexical retrieval is bounded and not exhaustive; no guarantee of semantic truth, model compliance, universal source availability, cost savings or interception of already visible answers. Qualification is limited to the tested datasets and runtimes. BDX-007.1 measured 58/60 strict matches, 88.0% fewer model tokens and 84.4% lower provider-reported cost than full context on 60 controlled single-model tasks; these are not production guarantees.

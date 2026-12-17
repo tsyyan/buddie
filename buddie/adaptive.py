@@ -253,17 +253,127 @@ def receipt_note(store, text, receipt):
             "not a receipt or authorization; recheck the full report):\n" + body)
 
 
+class RoutingSession:
+    """Opt-in local evidence routing, never a receipt or publication grant.
+
+    Caller controls claim and sources. A model is not called by this class.
+    Context contains untrusted source data; use an external acceptance policy.
+    """
+    def __init__(self, store, claim):
+        self._store = store
+        self._claim = json.loads(json.dumps(claim))
+        self._packet = project(store, [self._claim])
+        self._sources = self._packet["claims"][0]["sources"]
+        self._literals = self._claim.get("required_literals", [])
+        if (not isinstance(self._literals, list) or len(self._literals) > 16 or
+                any(not isinstance(x, str) or not x.strip() or len(x) > 128 for x in self._literals)):
+            raise ValueError("invalid required literals")
+        views = self._views()
+        quote = self._claim["quote"]
+        context = []
+        if views is None:
+            mode, reason = "hold", "required_source_unavailable_or_limit"
+        elif self._identity(quote) and all(quote in v for v in views.values()):
+            mode, reason = "direct", "unchanged_exact_all_sources"
+        elif not self._identity(quote) or any(not s["passages"] for s in self._sources):
+            mode, reason = "full", ("required_identity_mismatch" if not self._identity(quote)
+                                   else "no_projected_evidence")
+            context = [{"url":s["url"], "sha256":s["sha256"], "text":views[s["url"]]}
+                       for s in self._sources]
+        else:
+            mode, reason = "adaptive", "bounded_candidates_available"
+            context = self._sources
+        self._plan = {"id":self._claim["id"], "authority":"none", "mode":mode, "reason":reason,
+                      "snapshots":[{"url":s["url"],"sha256":s.get("sha256")} for s in self._sources],
+                      "context":context}
+
+    def _identity(self, quote):
+        return all(re.search(r"(?<![\w-])"+re.escape(x)+r"(?![\w-])",quote)
+                   for x in self._literals)
+
+    def _views(self):
+        if not self._sources:
+            return None
+        views = {}
+        for src in self._sources:
+            check_time()
+            sha = src.get("sha256")
+            if not isinstance(sha, str) or not _SHA.fullmatch(sha):
+                return None
+            try:
+                entry = self._store.latest(src["url"])
+                if not entry or entry.get("sha256") != sha or entry.get("github_source"):
+                    return None
+                roots = self._store.roots() if hasattr(self._store,"roots") else [self._store.root]
+                for root in roots:
+                    path = Path(root) / "snapshots" / sha
+                    if path.is_file():
+                        with path.open("rb") as f:
+                            raw = f.read(MAX_RAW+1)
+                        break
+                else:
+                    return None
+                if len(raw)>MAX_RAW or hashlib.sha256(raw).hexdigest()!=sha:
+                    return None
+                got = readable(_Pinned(raw),entry,src["url"])
+                if isinstance(got,dict):
+                    return None
+                view = got[1].visible
+                if not view or len(view.encode("utf-8"))>60_000:
+                    return None
+                # Refuse a changed snapshot even if it appeared during decoding.
+                latest = self._store.latest(src["url"])
+                if not latest or latest.get("sha256") != sha:
+                    return None
+                views[src["url"]] = view
+            except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                return None
+        return views
+
+    @property
+    def plan(self):
+        return json.loads(json.dumps(self._plan))
+
+    def apply(self, proposal):
+        """Check model/caller proposal against every original pinned source."""
+        hold = {"action":"hold","quote":None,"authority":"none"}
+        if self._plan["mode"]=="hold" or not isinstance(proposal,dict) or set(proposal)!={"action","quote"}:
+            return hold
+        action, quote = proposal["action"], proposal["quote"]
+        if action not in ("publish","correct") or not isinstance(quote,str) or not quote.strip() or len(quote)>4096:
+            return hold
+        if action=="publish" and quote!=self._claim["quote"]:
+            return hold
+        if self._plan["mode"]=="direct" and action!="publish":
+            return hold
+        views = self._views()
+        if views is None or not self._identity(quote) or not all(quote in v for v in views.values()):
+            return hold
+        return {"action":action,"quote":quote,"authority":"none"}
+
+
+def routing_plan(store, claims):
+    # Reuse the existing validation of aggregate claim/source budgets.
+    project(store, claims)
+    return {"schema":"buddie.adaptive-routing/v1","authority":"none",
+            "claims":[RoutingSession(store,c).plan for c in claims]}
+
+
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store",required=True)
     parser.add_argument("--claims",required=True,type=Path)
-    parser.add_argument("--strict",action="store_true",help="hold (exit 3) unless exact evidence exists per selected source and required literals are present")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--route",action="store_true",help="local advisory routing plan; no model calls or publication authority")
+    mode.add_argument("--strict",action="store_true",help="hold (exit 3) unless exact evidence exists per selected source and required literals are present")
     args=parser.parse_args()
     with args.claims.open("rb") as f:
         data=f.read(256*1024+1)
     if len(data)>256*1024:
         parser.error("claims input too large")
-    result = (strict_readiness if args.strict else project)(Store(args.store),json.loads(data))
+    result = (strict_readiness if args.strict else routing_plan if args.route else project)(Store(args.store),json.loads(data))
     print(json.dumps(result,ensure_ascii=False))
     if args.strict and result["decision"] == "hold":
         raise SystemExit(3)

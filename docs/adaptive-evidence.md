@@ -75,3 +75,40 @@ Bounds: 32 claim/source pairs, 2 MiB raw per snapshot, 250,000 visible character
 per source, 600 characters per passage, 3 passages per source. Limits are
 explicit, never silently promoted to PASS. Access to the store remains the
 caller's responsibility; hashes are integrity checks, not signatures.
+
+
+## Local Adaptive Routing (2.2, opt-in)
+
+The caller provides the fixed claim ID, quotation, HTTP(S) source list and optional required literal identifiers.
+RoutingSession does not fetch, call a model, alter the verifier, or authorize publication. A direct route is
+only literal evidence, not a truth or permission verdict. Existing strict preflight remains unchanged.
+
+    python -m buddie.adaptive --route --store .verbatim --claims claims.json
+
+The CLI emits a plan; Python callers retain a session to check the proposal against the same source digests:
+
+    from buddie.adaptive import RoutingSession
+    session = RoutingSession(store, claim)
+    plan = session.plan
+    # Caller handles plan["mode"] and model invocation, if needed.
+    result = session.apply({"action": "publish", "quote": claim["quote"]})
+
+Modes:
+- direct: unchanged quotation occurs literally in every required snapshot with all required identifiers.
+- adaptive: bounded passages available; caller can request a repair proposal from its model.
+- full: required identifier differs or projected passages are unavailable; caller receives bounded complete visible text.
+- hold: missing, unreadable, integrity-failed or over-budget source; do not call the model for this plan.
+
+For repair, submit {"action":"correct","quote":"..."} to apply; unchanged publish and hold proposals are also
+supported. The final gate rereads current selected digests, requires the literal quote in every source and
+checks identifier boundaries. Snapshot drift, invalid proposals and unconfirmed evidence hold. The action
+label publish means eligible literal proposal, not authorization. A literal fragment can still be misleading
+or wrong for the task; require semantic review and an independently controlled publication policy.
+
+Routing is local CLI/Python only; MCP, HTTP and hooks retain their existing opt-in adaptive passage behavior.
+Full-route context is untrusted data and may contain private content; do not send it outside the approved
+boundary. Routing uses the existing 32 pair/2 MiB raw bounds plus 60,000 UTF-8 bytes visible text per source.
+It can conservatively hold on sources outside that bound. The CLI plan alone cannot recheck later proposals.
+
+See [BDX-007.1](../experiments/BDX-007.1-routing/REPORT.md) for controlled qualification; the
+candidate-ID CorrectionSession and Command Fit remain experimental, not default enforcement.

@@ -35,6 +35,13 @@ page they cited; buddie flagged 207 of them ([research](https://github.com/tsyya
 seeded false quotation reached the reader in 24 % of paragraphs instead of 88 %
 ([BDX-003](https://github.com/tsyyan/buddie/blob/v2.1.0/experiments/BDX-003-correction/REPORT.md)).
 
+### Evidence and context efficiency (2.2 candidate)
+
+BDX-007.1: on 60 controlled tasks (40 synthetic, 20 public-source), routing matched the strict reference
+58/60 versus 54/60 for full context, with 88.0% fewer model tokens, 84.4% lower measured cost, and
+30/60 cases needing no model. Single-model benchmark, not a production guarantee.
+Protocol and results: `experiments/BDX-007.1-routing/REPORT.md` in the candidate.
+
 ## What buddie does
 
 **Verify.** buddie checks supported claims against their evidence: a quotation against the page it links to, a file
@@ -52,6 +59,9 @@ operating system, CPU, memory, GPU, Python, runtimes, tools. buddie reads only t
 changes nothing, and records how each value was observed.
 
 **Discover.** The compact Claude plugin includes a Discovery skill for evidence triage with the tools available in the current session. It uses real Core verification when connected, performs independent checks otherwise, and marks unavailable checks as not checked. Local hooks and MCP capabilities vary by surface; Cowork, Chat and mobile require separate live verification. Projects/Context remains a future design.
+
+**Adapt.** In the 2.2 candidate, optional context routing chooses exact evidence, bounded or full context,
+or HOLD. It rechecks literal proposals without authorizing publication.
 
 ## See it in action
 
@@ -170,7 +180,7 @@ Every surface in detail: [getting started](https://github.com/tsyyan/buddie/blob
 
 The PyPI and GitHub Releases registries give 2.1.0. For the development version, use `pip install git+https://github.com/tsyyan/buddie@release/2.2.0-candidate` after this branch is pushed.
 
-2.2.0 adds opt-in Adaptive Evidence: bounded, snapshot-bound repair context without changing verification outcomes. See `docs/adaptive-evidence.md` in the candidate checkout.
+2.2.0 adds opt-in Adaptive Evidence and local Adaptive Routing: snapshot-bound repair context and deterministic route selection without changing verification outcomes. See `docs/adaptive-evidence.md` in the candidate checkout.
 
 See the [changelog](https://github.com/tsyyan/buddie/blob/v2.1.0/CHANGELOG.md) for earlier releases.
 

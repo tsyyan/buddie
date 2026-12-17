@@ -1,6 +1,6 @@
 # buddie: listing copy and local installation
 
-Prepared for release 2.1.0 on 2026-11-02. Reusable copy for every directory and marketplace, so each listing
+Prepared for the 2.2.0 candidate; external updates only after publication. Reusable copy for every directory and marketplace, so each listing
 says the same thing. It is not a claim that a directory has approved it.
 
 ## Identity
@@ -36,11 +36,13 @@ says the same thing. It is not a claim that a directory has approved it.
 > evidence, without a model in the check, and returns a receipt that names what failed and what could not be checked.
 > Its environment tool observes only the local categories the person has granted. It runs locally over MCP stdio; no
 > buddie account or hosted endpoint is required. In Claude Code and Codex a hook checks the final answer
-> automatically; other clients call the tools.
+> automatically at supported hook events; other clients call the tools. Opt-in Adaptive Evidence supplies
+> bounded source passages while preserving the verifier receipt. Local CLI/Python Adaptive Routing chooses
+> direct, adaptive, full or hold and validates literal proposals; it never invokes a model.
 
 ## Tools and access
 
-Eight MCP tools in 2.1.0. Directories that label access (MCPRush, Glama) should use these labels: `read` alone is
+Eight MCP tools; routing is a local CLI/Python feature, not a new MCP tool. Directories that label access (MCPRush, Glama) should use these labels: `read` alone is
 wrong for the tools that fetch pages or write snapshots and feedback state.
 
 | Tool | What it does | Access |
@@ -63,7 +65,7 @@ validate every numeric assertion or establish its semantic truth.
 uvx buddie serve
 ```
 
-Pin a version where a listing prints one (`uvx buddie@2.1.0 serve`), and update the pin with each release.
+Pin a version where a listing prints one (`uvx buddie@2.2.0 serve (after publication)`), and update the pin with each release.
 
 Generic MCP client configuration (adapt the outer structure to the client):
 
