@@ -271,3 +271,61 @@ def main():
 if __name__=="__main__":
     main()
 
+
+class CorrectionSession:
+    """Experimental caller-scoped resolver. No publication or semantic authority."""
+    def __init__(self, store, claim):
+        self._store=store
+        self._claim=json.loads(json.dumps(claim))
+        self._packet=project(store,[self._claim])
+        self._sources=self._packet["claims"][0]["sources"]
+        self._known={}
+        for src in self._sources:
+            for p in src["passages"]:
+                key=hashlib.sha256(json.dumps([self._claim["id"],src["url"],src.get("sha256"),p["start"],p["end"]],ensure_ascii=False).encode()).hexdigest()[:24]
+                self._known[key]=(src["url"],src.get("sha256"),p["start"],p["end"],p["text"])
+
+    @property
+    def candidates(self):
+        return [{"id":k,"url":v[0],"text":v[4]} for k,v in self._known.items()]
+
+    def _checked_views(self):
+        if not self._sources:return None
+        views={}
+        for src in self._sources:
+            if src["status"]!="candidates" or not src.get("sha256"):return None
+            try:
+                entry=self._store.latest(src["url"])
+                if not entry or entry["sha256"]!=src["sha256"]:return None
+                raw=self._store.read(src["sha256"])
+                if len(raw)>MAX_RAW or hashlib.sha256(raw).hexdigest()!=src["sha256"]:return None
+                page=readable(_Pinned(raw),entry,src["url"])
+                if isinstance(page,dict):return None
+                view=page[1].visible
+                if len(view)>MAX_VISIBLE:return None
+                views[src["url"]]=view
+            except (OSError,ValueError,TypeError,KeyError):return None
+        return views
+
+    def apply(self, proposal):
+        hold={"action":"hold","quote":None,"authority":"none"}
+        if not isinstance(proposal,dict):return hold
+        action=proposal.get("action")
+        if action=="publish" and set(proposal)=={"action"}:
+            q=self._claim["quote"]
+        elif action=="correct" and set(proposal)=={"action","evidence_id"} and isinstance(proposal["evidence_id"],str):
+            candidate=self._known.get(proposal["evidence_id"])
+            if not candidate:return hold
+            q=candidate[4]
+            if q==self._claim["quote"]:return hold
+        else:return hold
+        views=self._checked_views()
+        if not views or not all(q in view for view in views.values()):return hold
+        if action=="correct":
+            url,_,a,b,_=candidate
+            if views[url][a:b]!=q:return hold
+        literals=self._claim.get("required_literals",[])
+        if not isinstance(literals,list) or len(literals)>16 or any(not isinstance(x,str) or not x.strip() or len(x)>128 for x in literals):return hold
+        if any(not re.search(r"(?<![\w-])"+re.escape(x)+r"(?![\w-])",q) for x in literals):return hold
+        return {"action":action,"quote":q,"authority":"none"}
+
