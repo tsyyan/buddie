@@ -16,7 +16,7 @@ ALLOWED={"legal.un.org","folkways.si.edu","history.state.gov","www.autoritedelac
 "www.frontiersin.org","manifold.umn.edu","petrieflom.law.harvard.edu"}
 ROOT=Path(__file__).resolve().parents[2]
 
-def freeze(dest):
+def freeze(dest,exclude=None):
     rows=[]
     for folder,label_file in [("E008-drb2-fresh","blind_labels.json"),("E011-drb1-claude","labels_A.json")]:
         p=ROOT/"results"/folder
@@ -30,7 +30,10 @@ def freeze(dest):
                or u not in {canonical_url(z) for z in x["urls"]}):continue
             rows.append({"id":folder+"/"+label["key"],"model":x["system"],"label":label["label"],
                          "quote":x["quote"],"url":u,"evidence":label["evidence"]})
-    rng=random.Random(60022)
+    if exclude:
+        excluded={r['id'] for r in json.loads(exclude.read_text())}
+        rows=[r for r in rows if r['id'] not in excluded]
+    rng=random.Random(60023 if exclude else 60022)
     rng.shuffle(rows)
     selected=[];domains={}
     for row in rows:
@@ -41,15 +44,18 @@ def freeze(dest):
     dest.write_text(json.dumps(selected,ensure_ascii=False,indent=2))
     print("frozen",len(selected), "sha256",hashlib.sha256(dest.read_bytes()).hexdigest(),flush=True)
 
-def run(fixture, dest):
-    rows=json.loads(fixture.read_text()); store=Store(dest.with_suffix(".sources"))
+def run(fixture, dest, replay=None):
+    rows=json.loads(fixture.read_text()); store=Store(replay or dest.with_suffix(".sources"))
     urllib.request.install_opener(guarded_opener())
     def fetch(u):
         if why:=public_url(u): return u,{"error":why}
         # Never pass user credentials; only allowlisted historical sources, guarded redirects.
         return u,store.fetch(u,timeout=10)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        fetched=dict(pool.map(fetch,dict.fromkeys(r["url"] for r in rows)))
+    if replay:
+        fetched={u:store.latest(u) or {"error":"missing snapshot"} for u in dict.fromkeys(r["url"] for r in rows)}
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            fetched=dict(pool.map(fetch,dict.fromkeys(r["url"] for r in rows)))
     output=[]
     for r in rows:
         u=r["url"]; entry=fetched[u]; item={"id":r["id"],"label":r["label"],"url":u,
@@ -81,6 +87,6 @@ def run(fixture, dest):
           "bytes",sum(r["full_bytes"] for r in scored),sum(r["projection_bytes"] for r in scored),flush=True)
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("action",choices=["freeze","run"]);p.add_argument("fixtures",type=Path);p.add_argument("--out",type=Path);a=p.parse_args()
-    freeze(a.fixtures) if a.action=="freeze" else run(a.fixtures,a.out)
+    p=argparse.ArgumentParser();p.add_argument("action",choices=["freeze","run"]);p.add_argument("fixtures",type=Path);p.add_argument("--out",type=Path);p.add_argument("--exclude",type=Path);p.add_argument("--replay",type=Path);a=p.parse_args()
+    freeze(a.fixtures,a.exclude) if a.action=="freeze" else run(a.fixtures,a.out,a.replay)
 

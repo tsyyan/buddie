@@ -30,7 +30,16 @@ def _words(text):
 def _score(query, candidate):
     q, c = _words(query), _words(candidate)
     overlap = len(q & c)
-    return 2 * overlap / (len(q) + len(c)) if overlap >= 2 else 0.0
+    if overlap < 2:
+        return 0.0
+    # A quotation may be only a short clause within a long sentence. Prefer
+    # coverage of the query, with a smaller symmetric term to break ties.
+    # Prefix overlap is a weak advisory signal for inflection, never evidence.
+    prefixes = {w[:5] for w in c if len(w) >= 5}
+    near = sum(1 for w in q-c if len(w) >= 5 and w[:5] in prefixes)
+    coverage = (overlap + 0.5 * near) / len(q)
+    dice = 2 * overlap / (len(q) + len(c))
+    return max(dice, .8 * coverage + .2 * dice)
 
 def _rank(visible, quote):
     result = []

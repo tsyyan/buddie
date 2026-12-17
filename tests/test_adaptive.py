@@ -110,3 +110,16 @@ def test_gate_and_latest_failed_snapshot(tmp_path):
     add(s,U,'The warehouse shipped 15 parcels in May.')
     s.record(U,{'sha256':None,'http_status':503})
     assert run(s,'The warehouse shipped 15 parcels in May.')[0]['status']=='unavailable'
+
+def test_short_altered_clause_in_long_realistic_sentence(tmp_path):
+    s=Store(tmp_path)
+    actual='After reviewing the quarterly procurement schedule and the allocation of resources across several departments, the committee concluded that delayed shipments prevented the timely completion of the planned renovation.'
+    add(s,U,actual)
+    rows=run(s,'delayed shipments prevent timely completion')[0]['passages']
+    assert any(actual in row['text'] for row in rows)
+
+def test_short_unrelated_words_are_not_enough(tmp_path):
+    s=Store(tmp_path)
+    add(s,U,'The report was published by the team for the office.'+FILLER)
+    rows=run(s,'the quantum processor reached a stable superconducting configuration')[0]['passages']
+    assert not rows
