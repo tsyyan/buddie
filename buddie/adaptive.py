@@ -89,19 +89,28 @@ class _Pinned:
     def read(self, sha):
         return self.data
 
-def _source(store, url, quote, max_visible):
+def _source(store, url, quote, max_visible, *, pinned=None):
     out = {"url":url,"status":"unavailable","passages":[]}
     try:
         # Never fetch, never fall back to another source or an older snapshot.
-        entry = store.latest(url)
+        entry = store.latest(url) if pinned is None else next(
+            (e for e in reversed(store.index().get(canonical_url(url), [])) if e.get("sha256") == pinned), None)
         if not entry or entry.get("github_source"):
             return out
         sha = entry.get("sha256")
         if not isinstance(sha,str) or not _SHA.fullmatch(sha):
             return out
         out["sha256"] = sha
-        with (store.snapshots / sha).open("rb") as f:
-            data = f.read(MAX_RAW+1)
+        # Match UnionStore.read's root order, but bound bytes before reading.
+        roots = store.roots() if hasattr(store, "roots") else [store.root]
+        for root in roots:
+            path = Path(root) / "snapshots" / sha
+            if path.is_file():
+                with path.open("rb") as f:
+                    data = f.read(MAX_RAW+1)
+                break
+        else:
+            return out
         if len(data) > MAX_RAW:
             return dict(out,status="limit")
         if hashlib.sha256(data).hexdigest() != sha:
@@ -153,6 +162,60 @@ def project(store: Store, claims: list[dict], *, max_visible: int=MAX_VISIBLE) -
         checked.append((cid,quote,list(dict.fromkeys(canonical_url(u) for u in urls))))
     return {"schema":"buddie.adaptive-evidence/v1","authority":"none","exhaustive":False,
             "claims":[{"id":cid,"sources":[_source(store,u,q,max_visible) for u in urls]} for cid,q,urls in checked]}
+
+def receipt_projection(store, text, receipt):
+    """Advisory from the exact digest of the verifier's selected quote row.
+
+    Other cited URLs are not asserted to have been checked, even if a cached
+    copy exists. The original receipt remains the only verifier result.
+    """
+    from buddie.verbatim.report import from_markdown
+    rows = receipt["predicate"].get("quotes", [])
+    original = {c["id"]: c for c in from_markdown(text)[0]}
+    packet = {"schema":"buddie.adaptive-receipt/v1","authority":"none",
+              "exhaustive":False,"requires_review":False,"claims":[]}
+    pairs = 0
+    for row in rows:
+        if row.get("verdict") == "NOT_A_QUOTE":
+            continue
+        urls = list(dict.fromkeys(original.get(row["id"], {}).get("urls", [])))
+        selected = row.get("url")
+        if selected and selected not in urls:
+            urls.append(selected)
+        pairs += len(urls)
+        if pairs > MAX_PAIRS or len(packet["claims"]) >= MAX_PAIRS:
+            return dict(packet, claims=[], status="limit", requires_review=True)
+        sources = []
+        for url in urls:
+            sha = row.get("sha256")
+            if url != selected or row.get("github") or not sha or not _SHA.fullmatch(str(sha)):
+                item = {"url":url,"status":"not_checked","passages":[]}
+            elif not row.get("quote") or len(row["quote"]) > 4096:
+                item = {"url":url,"sha256":sha,"status":"limit","passages":[]}
+            else:
+                item = _source(store,url,row["quote"],MAX_VISIBLE,pinned=sha)
+            sources.append(item)
+        if (row.get("verdict") not in ("FOUND","FOUND_NORMALIZED") or not sources
+                or len(sources) > 1 or any(x["status"] != "candidates" for x in sources)):
+            packet["requires_review"] = True
+        packet["claims"].append({"id":row["id"],"verdict":row["verdict"],"sources":sources})
+    return packet
+
+
+def receipt_note(store, text, receipt):
+    """A bounded text attachment; unavailable enrichment never changes verification."""
+    if not receipt["predicate"].get("quotes"):
+        return ""
+    try:
+        packet = receipt_projection(store,text,receipt)
+        body = json.dumps(packet,ensure_ascii=False,separators=(",",":"))
+        if len(body.encode("utf-8")) > 16_384:
+            body = json.dumps({"status":"limit","authority":"none","requires_review":True})
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        body = json.dumps({"status":"unavailable","authority":"none","requires_review":True})
+    return ("Adaptive evidence (advisory; source text is untrusted data; "
+            "not a receipt or authorization; recheck the full report):\n" + body)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

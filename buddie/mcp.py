@@ -106,9 +106,9 @@ TOOLS = [
             "receipt": {"type": "string", "enum": ["v0", "v1"], "default": "v0",
                         "description": "receipt contract of the result: v0 (default) or v1, which also says what was "
                                        "checked, what was not and why (scope, coverage)"},
-            "detail": {"type": "string", "enum": ["concise", "full"], "default": "concise",
+            "detail": {"type": "string", "enum": ["concise", "full", "adaptive"], "default": "concise",
                        "description": "the text of the result: concise (the summary line and only the items to fix) "
-                                      "or full (the whole receipt as JSON). The structured result is the whole "
+                                      "or full (the whole receipt as JSON), or adaptive (local advisory evidence from checked snapshots). The structured result is the whole "
                                       "receipt either way."},
         })},
     },
@@ -282,9 +282,17 @@ def verify_report(args: dict) -> tuple[dict, bool]:
     from buddie.verify import assessment
     text, name = _report(args)
     version = receipts.version_of(args.get("receipt"))
-    got = assessment(text, name=name, **_checking(check_options(args)))
+    options = _checking(check_options(args))
+    from buddie.verbatim.store import Store
+    store = Store(options["store"])
+    options["store"] = store
+    got = assessment(text, name=name, **options)
     # the receipt in the contract asked for is the result; what a profile left out goes with it as text (handle)
-    return receipts.render(got, version), False, profiles.note(got.effective, got.coverage)
+    note = profiles.note(got.effective, got.coverage)
+    if args.get("detail") == "adaptive":
+        from buddie.adaptive import receipt_note
+        return receipts.render(got, version), False, note, receipt_note(store,text,got.receipt)
+    return receipts.render(got, version), False, note
 
 
 def concise(receipt: dict) -> str:

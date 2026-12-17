@@ -253,6 +253,7 @@ def tools() -> list[dict]:
         schema = dict(tool["inputSchema"])
         schema["properties"] = {k: v for k, v in schema["properties"].items() if k not in _DROP[tool["name"]]}
         if tool["name"] == "verify_report":
+            schema["properties"]["detail"] = dict(schema["properties"]["detail"], enum=["concise","full"])
             schema["required"] = ["text"]
             schema["properties"]["text"] = {"type": "string", "description": "the report itself (Markdown)"}
             tool = dict(tool, description=tool["description"] + " " + REMOTE_SCOPE.strip())
