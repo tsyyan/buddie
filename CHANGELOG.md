@@ -1,6 +1,17 @@
 # Changelog
 
-## buddie 2.1.0 (not released)
+## buddie 2.2.0 (not released)
+
+Public release content is generated from `releases/2.2.0.json` and bound to the candidate.
+
+- Adaptive Evidence: opt-in, deterministic bounded source passages linked to the exact checked snapshot; concise and full receipts remain unchanged.
+- Local MCP and Claude Code/Codex hooks can display advisory packages. Public HTTP MCP uses isolated fresh snapshots, never shared-cache replay.
+- Explicit local strict preflight for all required sources and literal identifiers; no publication grant or semantic guarantee.
+- Local Adaptive Routing (opt-in CLI/Python): direct, adaptive, full or hold; pinned all-source literal proposal gate. No model calls, no automatic publication.
+- Controlled BDX-007.1 qualification: 58/60 strict matches; 88.0% fewer model tokens and 84.4% lower measured cost than full context on this sample.
+- Historical real-agent citation replay and disjoint qualification fixtures (BDX-006); source drift, unavailable evidence and misses are counted separately.
+
+## buddie 2.1.0 (2026-12-16)
 
 Public release content is generated from `releases/2.1.0.json` and bound to the candidate.
 

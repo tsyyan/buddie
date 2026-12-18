@@ -17,7 +17,7 @@ from pathlib import Path
 
 # Explicit audited files. New runtime modules require a deliberate policy review.
 RUNTIME = frozenset('''
-buddie/__init__.py buddie/__main__.py buddie/anchors.py buddie/chains.py
+buddie/__init__.py buddie/__main__.py buddie/adaptive.py buddie/anchors.py buddie/chains.py
 buddie/cli.py buddie/config.py buddie/context.py buddie/core.py buddie/decisions.py
 buddie/diagnostics.py buddie/effects.py buddie/env_anchors.py buddie/environment.py buddie/event.py
 buddie/evidence.py buddie/feedback.py buddie/findings.py buddie/freshness.py

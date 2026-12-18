@@ -42,6 +42,16 @@ The labellers were Claude subagents working blind to the verdicts, not humans. V
 and rules frozen by commit before each out-of-sample run. The protocol is in
 [docs/verbatim-method.md](verbatim-method.md).
 
+## Context efficiency (2.2 candidate)
+
+- [BDX-007](../experiments/BDX-007-final/PROTOCOL.md): 200 paired tasks, a broader development benchmark.
+  Adaptive context scored 178/200 strict matches versus full context 171/200; candidate-ID hybrid
+  scored 163/200. The hybrid result motivated routing rather than forcing every task through one path.
+- [BDX-007.1](../experiments/BDX-007.1-routing/REPORT.md): disjoint 60-case controlled qualification.
+  Adaptive routing scored 58/60 strict matches, versus 54/60 full and 56/60 adaptive, using 88.0% fewer
+  model tokens and 84.4% less provider-reported cost than full context. All three arms used the same
+  model and literal evidence gate. This is not a general model accuracy or production savings guarantee.
+
 ## Plugin evals
 
 [`evals/`](../evals/README.md) runs `claude plugin eval` with the plugin and without it (2 runs per arm, Claude Opus 5.5,
