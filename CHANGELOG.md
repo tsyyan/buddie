@@ -1,6 +1,6 @@
 # Changelog
 
-## buddie 2.2.0 (not released)
+## buddie 2.2.0 (2026-12-18)
 
 Public release content is generated from `releases/2.2.0.json` and bound to the candidate.
 
