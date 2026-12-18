@@ -42,7 +42,7 @@ The labellers were Claude subagents working blind to the verdicts, not humans. V
 and rules frozen by commit before each out-of-sample run. The protocol is in
 [docs/verbatim-method.md](verbatim-method.md).
 
-## Context efficiency (2.2 candidate)
+## Context efficiency (2.2)
 
 - [BDX-007](../experiments/BDX-007-final/PROTOCOL.md): 200 paired tasks, a broader development benchmark.
   Adaptive context scored 178/200 strict matches versus full context 171/200; candidate-ID hybrid
