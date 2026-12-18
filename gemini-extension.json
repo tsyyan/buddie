@@ -1,6 +1,6 @@
 {
   "name": "buddie",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Checks AI agents' claims against primary evidence, without a model: quotes against snapshots of their pages, PR/CI and repository anchors, and the machine's environment only as the person grants it.",
   "mcpServers": {
     "buddie": {

@@ -275,7 +275,7 @@ def receipt_for(text: str, event: dict, numbers: str = "gap", ctx=None) -> tuple
     return receipt, stores
 
 
-def assess_for(text: str, event: dict, numbers: str = "gap", ctx=None) -> tuple[dict, list, list]:
+def assess_for(text: str, event: dict, numbers: str = "gap", ctx=None, adaptive_notes=None) -> tuple[dict, list, list]:
     """receipt_for with the typed findings the receipt's outcome came from (verify.assess). ctx: the event's
     ResolvedEventContext, whose repos and [mandate] config are used instead of being looked up again."""
     from buddie import evidence
@@ -297,6 +297,13 @@ def assess_for(text: str, event: dict, numbers: str = "gap", ctx=None) -> tuple[
         selection = ctx.effective() if ctx is not None else None
         receipt, found, _ = assess(text, **args) if selection is None else assess_selected(text, selection=selection,
                                                                                           **args)
+        if adaptive_notes is not None:
+            from buddie.adaptive import receipt_note
+            if any(r.get("verdict") not in ("FOUND","FOUND_NORMALIZED","NOT_A_QUOTE")
+                   for r in receipt["predicate"].get("quotes", [])):
+                note = receipt_note(store,text,receipt)
+                if note:
+                    adaptive_notes.append(note)
     return (receipt, evidence.Chosen([s.path for s in chosen if s.origin is not evidence.Origin.OBSERVED],
                                      chosen.unavailable), found)
 
@@ -461,7 +468,11 @@ def gate(event: dict, err, passed=lambda: [], out=None, ctx=None) -> tuple[int, 
     path, cfg = ctx.config_path, ctx.config
     lv = ctx.level
     numbers = effective_numbers(config.numbers_mode(lv["numbers"]))
-    receipt, stores, found = assess_for(text, event, numbers, ctx)
+    adaptive_notes = []
+    adaptive_on = os.environ.get("BUDDIE_ADAPTIVE") == "1" and not ctx.config_errors and not (
+        ctx.policy and ctx.policy.status.value == "invalid")
+    receipt, stores, found = (assess_for(text,event,numbers,ctx,adaptive_notes=adaptive_notes)
+                              if adaptive_on else assess_for(text,event,numbers,ctx))
     pred = receipt["predicate"]
     final = final_answer(text, event, ctx)
     tokens = context.last_context(event.get("transcript_path"))
@@ -561,6 +572,9 @@ def gate(event: dict, err, passed=lambda: [], out=None, ctx=None) -> tuple[int, 
         print("The sources/ stores a repo changed could not all be listed, so they may be missing from the above: "
               + "; ".join(f"{repo} ({why})" for repo, why in stores.unavailable)
               + ". git was not run unsafely for them (docs/security.md).", file=err)
+    if "quotes" in blocked:
+        for note in adaptive_notes:
+            print(note,file=err)
     ready = ready_anchors(text, items, transcript=event.get("transcript_path"), github=github)
     if ready:
         print("Ready anchors, checked now (copy as is onto the line):", file=err)
